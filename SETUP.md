@@ -5,7 +5,7 @@ This takes about **15 minutes** and is all free. You only do it once.
 You'll set up two things:
 
 - **Firebase**: Google's free service that saves your binders and lets you sign in with Google.
-- **GitHub Pages**: free hosting that puts the app on the internet at a link like `https://yourname.github.io/pokemon-binder/`.
+- **Netlify**: free hosting that puts the app on the internet at a link like `https://your-binders.netlify.app`, while your GitHub repo stays private.
 
 > 💡 Want to try the app first? Open the link with `#demo` on the end. Demo mode works straight away, but it saves nothing.
 
@@ -77,16 +77,25 @@ service cloud.firestore {
 
 ---
 
-## Part 2: Put it online (GitHub Pages)
+## Part 2: Put it online (Netlify)
 
-Claude sets up the GitHub side for you. You'll just be asked to create the repository (the online folder for the app's files) with one click.
+### Step 7: Connect Netlify to your repo
 
-Once it's live, there's **one more Firebase step**:
+1. Go to **netlify.com** and click **Sign up**. Choose **Sign up with GitHub** (it's free).
+2. Click **Add new project** (it may say **Add new site**), then **Import an existing project**.
+3. Choose **GitHub**. When GitHub asks which repositories Netlify can see, pick **Only select repositories**, choose **pokemon-binder**, and click **Install** (or **Save**).
+4. Back in Netlify, click **pokemon-binder**.
+5. Leave the build settings as they are (the repo's `netlify.toml` already tells Netlify there's nothing to build). Click **Deploy**.
+6. After about a minute, Netlify shows your link, something like `https://jolly-otter-123abc.netlify.app`.
 
-### Step 7: Allow your app's web address to sign in
+**Optional, nicer name:** go to **Project configuration → Change project name** and type e.g. `lewis-binders`. Your link becomes `https://lewis-binders.netlify.app`.
+
+From now on, every time Claude pushes a change to GitHub, Netlify updates the site by itself.
+
+### Step 8: Allow your app's web address to sign in
 
 1. In Firebase, go to **Authentication → Settings → Authorised domains**.
-2. Click **Add domain** and enter `yourname.github.io` (your GitHub username, then `.github.io`).
+2. Click **Add domain** and enter your Netlify address **without** `https://`, e.g. `lewis-binders.netlify.app`.
 3. Click **Add**.
 
 Without this step, "Sign in with Google" will show an error.
