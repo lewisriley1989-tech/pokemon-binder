@@ -1,5 +1,6 @@
 import { createRequire } from 'node:module';
-const { expect } = createRequire(import.meta.url)('playwright/test');
+const { expect: base } = createRequire(import.meta.url)('playwright/test');
+const expect = base.configure({ timeout: 5000 });
 export { expect };
 
 export async function makeBinder(page, base, { kind = 'Region', option = 'Kanto', name } = {}) {

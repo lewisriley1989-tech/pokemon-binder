@@ -53,6 +53,7 @@ for (const f of specs) {
   const { default: tests } = await import(new URL(f, import.meta.url));
   for (const t of tests) {
     const ctx = await browser.newContext({ viewport: t.viewport || { width: 390, height: 844 } });
+    ctx.setDefaultTimeout(5000);
     const page = await ctx.newPage();
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
