@@ -1,4 +1,5 @@
 // Prices: Cardmarket (EUR) -> approximate GBP, and binder money totals.
+import { pocketList } from './binder.js';
 
 export const FALLBACK_RATE = 0.85;
 const NORMAL_NOTE = 'price for normal version';
@@ -28,9 +29,8 @@ export function parsePricePaid(s) {
 
 export function summary(binder, rate) {
   let got = 0, total = 0, spent = 0, toBuy = 0, toBuyCount = 0, noPriceCount = 0;
-  for (let i = 0; i < binder.size; i++) {
-    const p = binder.pockets[i];
-    if (!p || p.pokemonName == null) continue;
+  for (const p of pocketList(binder)) {
+    if (p.pokemonName == null) continue;
     total++;
     if (p.status === 'got') { got++; spent += p.pricePaidGbp ?? 0; }
     if (p.status === 'need') {

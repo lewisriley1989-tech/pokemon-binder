@@ -34,7 +34,7 @@ test('watchBinder is notified of later saves', async () => {
   await s.signIn();
   const id = await s.createBinder(start());
   const seen = [];
-  const un = s.watchBinder(id, b => seen.push(b.pockets[0].status));
+  const un = s.watchBinder(id, b => seen.push(pocketList(b)[0].status));
   const r = setCard(start(), 0, pick);
   await s.savePockets(id, r.binder, r.changed);
   un();
@@ -57,4 +57,65 @@ test('onUser reports sign in and out', async () => {
   s.onUser(u => seen.push(u ? u.name : null));
   await s.signIn(); await s.signOut();
   assert.deepEqual(seen, [null, 'Demo collector', null]);
+});
+
+// Review fixes: same-pocket edits from two devices, size never shrinks.
+import { addPocket } from '../js/lib/binder.js';
+import { pocketList } from '../js/lib/binder.js';
+
+test('same pocket on two devices: pick then got-it both survive', async () => {
+  const backend = createMemoryBackend();
+  const a = createMemoryStore(backend), b = createMemoryStore(backend);
+  await a.signIn(); await b.signIn();
+  const id = await a.createBinder(start());
+  const base = await latest(a, id);
+  const onA = setCard(base, 0, pick);
+  const onB = setStatus(base, 0, 'got', 2);
+  await a.savePockets(id, onA.binder, onA.changed);
+  await b.savePockets(id, onB.binder, onB.changed);
+  const p = pocketList(await latest(a, id))[0];
+  assert.equal(p.card?.id, 'base1-44');
+  assert.equal(p.status, 'got');
+  assert.equal(p.pricePaidGbp, 2);
+});
+
+test('same pocket on two devices: got-it then stale pick keeps got-it and price', async () => {
+  const backend = createMemoryBackend();
+  const a = createMemoryStore(backend), b = createMemoryStore(backend);
+  await a.signIn(); await b.signIn();
+  const id = await a.createBinder(start());
+  const base = await latest(a, id);
+  const onB = setStatus(base, 0, 'got', 2);
+  const onA = setCard(base, 0, pick);
+  await b.savePockets(id, onB.binder, onB.changed);
+  await a.savePockets(id, onA.binder, onA.changed);
+  const p = pocketList(await latest(a, id))[0];
+  assert.equal(p.card?.id, 'base1-44');
+  assert.equal(p.status, 'got');
+  assert.equal(p.pricePaidGbp, 2);
+});
+
+test('a stale device never shrinks the binder', async () => {
+  const backend = createMemoryBackend();
+  const a = createMemoryStore(backend), b = createMemoryStore(backend);
+  await a.signIn(); await b.signIn();
+  const id = await a.createBinder(start());
+  const base = await latest(a, id);
+  const grown = addPocket(base, { dex: 25, name: 'Pikachu' });
+  await a.savePockets(id, grown.binder, grown.changed);
+  const onB = setStatus(base, 0, 'got', 1); // B still thinks size is 2
+  await b.savePockets(id, onB.binder, onB.changed);
+  const final = await latest(a, id);
+  assert.equal(final.size, 3);
+  assert.equal(pocketList(final)[2].pokemonName, 'Pikachu');
+});
+
+test('stored size is ignored if pockets go further (old data)', async () => {
+  const backend = createMemoryBackend();
+  const s = createMemoryStore(backend);
+  await s.signIn();
+  const id = await s.createBinder(start());
+  backend.binders.get(id).size = 1;
+  assert.equal((await latest(s, id)).size, 2);
+  assert.equal((await s.listBinders())[0].size, 2);
 });

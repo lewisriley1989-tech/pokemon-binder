@@ -149,6 +149,7 @@ export function openPicker(app, { binder, save }, i) {
           const r = setCard(binder, i, toCardPick(card, key));
           if (r.binder.pockets[i].dex !== s.entry.dex) {
             r.binder.pockets[i] = { ...r.binder.pockets[i], pokemonName: s.entry.name, dex: s.entry.dex };
+            r.changed.push(`${i}.pokemonName`, `${i}.dex`);
           }
           close();
           save(r);

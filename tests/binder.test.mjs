@@ -69,3 +69,16 @@ test('operations do not mutate the input binder', () => {
   clearPocket(b, 0);
   assert.equal(pocketList(b)[0].dex, 1);
 });
+
+test('ops report field paths so other fields of the pocket are left alone', () => {
+  assert.deepEqual(setCard(three(), 0, pick).changed, ['0.card']);
+  assert.deepEqual(setStatus(three(), 1, 'got', 2).changed, ['1.status', '1.pricePaidGbp']);
+  assert.deepEqual(setStatus(three(), 1, 'empty').changed, ['1.status', '1.card', '1.pricePaidGbp']);
+  assert.deepEqual(clearPocket(three(), 2).changed, ['2']);
+});
+
+test('pocketList derives need/empty from whether a card is picked', () => {
+  const b = { size: 2, pockets: { 0: { pokemonName: 'A', dex: 1, card: pick, status: 'empty', pricePaidGbp: null },
+    1: { pokemonName: 'B', dex: 2, card: null, status: 'need', pricePaidGbp: null } } };
+  assert.deepEqual(pocketList(b).map(p => p.status), ['need', 'empty']);
+});

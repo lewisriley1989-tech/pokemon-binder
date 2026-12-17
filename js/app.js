@@ -65,6 +65,8 @@ async function boot() {
   addEventListener('hashchange', render);
 }
 
+if (demo) window.binderApp = app; // lets the browser tests reach the demo store
+
 boot().catch(e => {
   console.error(e);
   el.innerHTML = '<div class="empty"><p><strong>Couldn’t start the app.</strong></p><p>Check your connection and refresh.</p></div>';

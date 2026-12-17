@@ -47,8 +47,9 @@ export function openPocketSheet(app, ctx, i) {
         if (a === 'need') { close(); save(setStatus(binder, i, 'need')); }
         if (a === 'clear') {
           close();
-          await save(clearPocket(binder, i));
+          // Toast first: offline, the save only finishes once the server confirms it.
           toast(`Pocket ${n} cleared. `, { label: 'Undo', run: () => save({ binder: { ...binder }, changed: [String(i)] }) });
+          save(clearPocket(binder, i));
         }
         if (a === 'got') {
           setBody(`<h2>Got ${esc(p.pokemonName)}</h2>

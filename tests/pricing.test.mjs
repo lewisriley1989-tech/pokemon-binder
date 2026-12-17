@@ -44,3 +44,9 @@ test('fetchRate falls back to 0.85 on failure', async () => {
   assert.equal(await fetchRate(async () => ({ ok: false, json: async () => ({}) })), 0.85);
   assert.equal(await fetchRate(async () => ({ ok: true, json: async () => ({ rates: { GBP: 0.84 } }) })), 0.84);
 });
+
+test('summary treats a picked card as still to buy even if stored status lags', () => {
+  const b = { size: 1, pockets: { 0: { pokemonName: 'A', status: 'empty', card: { id: 'x', marketEur: 2 }, pricePaidGbp: null } } };
+  assert.equal(summary(b, 0.5).toBuyCount, 1);
+  assert.equal(summary(b, 0.5).toBuyGbp, 1);
+});

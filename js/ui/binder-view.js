@@ -151,7 +151,7 @@ export function renderBinder(el, app, id) {
           if (!b) return;
           close();
           const r = addPocket(binder, app.pokedex[Number(b.dataset.dex) - 1]);
-          page = Math.floor(Number(r.changed[0]) / 9) + 1; lastPage[id] = page;
+          page = Math.floor(parseInt(r.changed[0], 10) / 9) + 1; lastPage[id] = page;
           save(r);
         });
       },
@@ -189,7 +189,8 @@ export function renderBinder(el, app, id) {
           if (a === 'cancel') close();
           if (a === 'confirm') {
             close();
-            app.store.deleteBinder(id).then(() => app.go('home'), () => toast('Couldn’t delete. Try again.'));
+            app.store.deleteBinder(id).catch(() => toast('Couldn’t delete. Try again.'));
+            app.go('home');
           }
         });
       },
@@ -198,6 +199,11 @@ export function renderBinder(el, app, id) {
 
   const onWide = () => { wide = wideQuery.matches; if (binder) draw(); };
   wideQuery.addEventListener('change', onWide);
+  const showError = () => {
+    el.innerHTML = `<div class="empty"><p><strong>Couldn’t load this binder.</strong></p>
+      <p>Check you’re signed in with the right Google account, then refresh.</p>
+      <a class="btn" href="${app.href('home')}">My binders</a></div>`;
+  };
   const unwatch = app.store.watchBinder(id, b => {
     if (!b) { el.innerHTML = `<div class="empty"><p><strong>Binder not found</strong></p><a class="btn" href="${app.href('home')}">My binders</a></div>`; return; }
     binder = b;
@@ -206,6 +212,6 @@ export function renderBinder(el, app, id) {
       refreshed = true;
       refreshPrices(app.cards, b).then(r => r.changed.length && save(r), () => {});
     }
-  });
+  }, showError);
   return () => { unwatch(); wideQuery.removeEventListener('change', onWide); removeEventListener('keydown', onKeys); };
 }

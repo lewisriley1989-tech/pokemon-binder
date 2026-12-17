@@ -96,7 +96,7 @@ test('refreshPrices updates only need cards whose price changed', async () => {
     2: { pokemonName: 'Diglett', dex: 50, card: stale, status: 'got', pricePaidGbp: 1 },
   } };
   const r = await refreshPrices(c, binder);
-  assert.deepEqual(r.changed, ['0']);
+  assert.deepEqual(r.changed, ['0.card.marketEur', '0.card.priceNote']);
   assert.equal(r.binder.pockets[0].card.marketEur, 0.27);
   assert.equal(binder.pockets[0].card.marketEur, 0.1, 'input not mutated');
 });
@@ -105,4 +105,32 @@ test('refreshPrices gives up quietly when the card database is down', async () =
   const c = createCardClient(() => Promise.reject(new TypeError('offline')));
   const binder = { size: 1, pockets: { 0: { pokemonName: 'D', card: { id: 'sv03.5-050', versionKey: 'reverse', marketEur: 0.1 }, status: 'need' } } };
   assert.deepEqual((await refreshPrices(c, binder)).changed, []);
+});
+
+test('refreshPrices only touches the price fields, so a got-it made meanwhile survives', async () => {
+  const c = createCardClient(fakeFetch());
+  const card = await c.getCard('sv03.5-050');
+  const binder = { id: 'x', name: 'T', size: 1, pockets: {
+    0: { pokemonName: 'Diglett', dex: 50, card: { ...toCardPick(card, 'reverse'), marketEur: 0.1 }, status: 'need', pricePaidGbp: null } } };
+  const r = await refreshPrices(c, binder);
+  assert.deepEqual(r.changed, ['0.card.marketEur', '0.card.priceNote']);
+});
+
+test('a hanging request times out as CARD_DB_UNREACHABLE', async () => {
+  const hang = (url, opts) => new Promise((_, rej) => {
+    const keepAlive = setTimeout(() => {}, 2000); // a real slow request keeps the process busy too
+    opts?.signal?.addEventListener('abort', () => { clearTimeout(keepAlive); rej(new Error('aborted')); });
+  });
+  const c = createCardClient(hang, undefined, { timeoutMs: 50 });
+  await assert.rejects(c.getCard('base1-47'), /CARD_DB_UNREACHABLE/);
+});
+
+test('a failed sets lookup is retried and the list is not cached unsorted', async () => {
+  const ok = fakeFetch();
+  let setsDown = true;
+  const c = createCardClient(url => (setsDown && url.endsWith('/sets') ? Promise.reject(new TypeError('x')) : ok(url)));
+  await c.listForPokemon(diglett);
+  setsDown = false;
+  const list = await c.listForPokemon(diglett);
+  assert.ok(list.findIndex(x => x.id === 'sv03.5-050') < list.findIndex(x => x.id === 'base1-47'));
 });

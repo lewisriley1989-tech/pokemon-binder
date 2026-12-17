@@ -1,7 +1,18 @@
 // In-memory store: used for demo mode and tests. Same interface as the Firebase store.
-// Pockets are merged per index, like Firestore field-path updates.
+// savePockets writes field paths exactly like Firestore's updateDoc does, so the
+// tests see the same merging behaviour as the real database.
+import { normaliseBinder } from '../lib/binder.js';
 
 const clone = v => structuredClone(v);
+const getPath = (obj, parts) => parts.reduce((o, k) => o?.[k], obj);
+function setPath(obj, parts, value) {
+  let o = obj;
+  for (const k of parts.slice(0, -1)) {
+    if (o[k] == null || typeof o[k] !== 'object') o[k] = {};
+    o = o[k];
+  }
+  o[parts.at(-1)] = clone(value);
+}
 
 export function createMemoryBackend() {
   return { binders: new Map(), watchers: new Map(), nextId: 1 };
@@ -13,7 +24,7 @@ export function createMemoryStore(backend = createMemoryBackend()) {
   const emitUser = () => userCbs.forEach(cb => cb(user));
   const notify = id => {
     const b = backend.binders.get(id);
-    (backend.watchers.get(id) || new Set()).forEach(cb => cb(b ? clone(b) : null));
+    (backend.watchers.get(id) || new Set()).forEach(cb => cb(b ? normaliseBinder(clone(b)) : null));
   };
 
   return {
@@ -25,13 +36,14 @@ export function createMemoryStore(backend = createMemoryBackend()) {
     async listBinders() {
       return [...backend.binders.values()]
         .sort((a, b) => b.updatedAt - a.updatedAt)
+        .map(b => normaliseBinder(b))
         .map(({ id, name, size }) => ({ id, name, size }));
     },
     watchBinder(id, cb) {
       if (!backend.watchers.has(id)) backend.watchers.set(id, new Set());
       backend.watchers.get(id).add(cb);
       const b = backend.binders.get(id);
-      cb(b ? clone(b) : null);
+      cb(b ? normaliseBinder(clone(b)) : null);
       return () => backend.watchers.get(id)?.delete(cb);
     },
     async createBinder(binder) {
@@ -47,8 +59,10 @@ export function createMemoryStore(backend = createMemoryBackend()) {
     async savePockets(id, binder, changed) {
       const b = backend.binders.get(id);
       if (!b) throw new Error('Binder not found');
-      for (const i of changed) b.pockets[i] = clone(binder.pockets[i]);
-      b.size = Math.max(b.size, binder.size);
+      for (const path of changed) {
+        const parts = path.split('.');
+        setPath(b.pockets, parts, getPath(binder.pockets, parts) ?? null);
+      }
       b.updatedAt = Date.now();
       notify(id);
     },

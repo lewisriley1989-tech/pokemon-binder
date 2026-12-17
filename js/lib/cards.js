@@ -52,24 +52,29 @@ export function toCardPick(card, versionKey) {
   };
 }
 
-export function createCardClient(fetchFn = (...a) => fetch(...a), base = 'https://api.tcgdex.net/v2/en') {
+export function createCardClient(fetchFn = (...a) => fetch(...a), base = 'https://api.tcgdex.net/v2/en', { timeoutMs = 12000 } = {}) {
   const lists = new Map(), cards = new Map();
   let meta = null;
 
   async function get(path) {
     let res;
-    try { res = await fetchFn(base + path); } catch { throw new Error('CARD_DB_UNREACHABLE'); }
+    try { res = await fetchFn(base + path, { signal: AbortSignal.timeout(timeoutMs) }); } catch { throw new Error('CARD_DB_UNREACHABLE'); }
     if (res.status === 404) return null;
     if (!res.ok) throw new Error('CARD_DB_UNREACHABLE');
     return res.json();
   }
 
   // Set release order (the /sets list is oldest first) and the app-only sets to hide.
+  // If either lookup fails it is tried again next time, rather than kept for the session.
   function loadMeta() {
-    meta ??= Promise.all([get('/sets').catch(() => null), get('/series/tcgp').catch(() => null)]).then(([sets, tcgp]) => ({
-      order: new Map((sets ?? []).map((s, i) => [s.id, i])),
-      digital: new Set((tcgp?.sets ?? []).map(s => s.id)),
-    }));
+    meta ??= Promise.all([get('/sets').catch(() => null), get('/series/tcgp').catch(() => null)]).then(([sets, tcgp]) => {
+      if (!sets || !tcgp) meta = null;
+      return {
+        complete: !!(sets && tcgp),
+        order: new Map((sets ?? []).map((s, i) => [s.id, i])),
+        digital: new Set((tcgp?.sets ?? []).map(s => s.id)),
+      };
+    });
     return meta;
   }
 
@@ -82,7 +87,7 @@ export function createCardClient(fetchFn = (...a) => fetch(...a), base = 'https:
         .filter(c => !m.digital.has(setOf(c.id)) && !DIGITAL_FALLBACK.test(c.id))
         .map(c => ({ id: c.id, name: c.name, imageUrl: img(c.image, 'low'), setOrder: m.order.get(setOf(c.id)) ?? -1 }))
         .sort((a, b) => b.setOrder - a.setOrder);
-      lists.set(entry.dex, list);
+      if (m.complete) lists.set(entry.dex, list);
       return list;
     },
     async getCard(id) {
@@ -122,6 +127,6 @@ export async function refreshPrices(client, binder) {
     pockets[i] = { ...p, card: { ...p.card, marketEur: v.priceEur, priceNote: v.priceNote } };
     changed.push(i);
   });
-  changed.sort((a, b) => a - b);
-  return { binder: { ...binder, pockets }, changed };
+  // Only the price fields are written, so anything changed meanwhile (got it, a new pick) stays.
+  return { binder: { ...binder, pockets }, changed: changed.sort((a, b) => a - b).flatMap(i => [`${i}.card.marketEur`, `${i}.card.priceNote`]) };
 }
