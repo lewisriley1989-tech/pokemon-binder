@@ -4,6 +4,7 @@ import { createServer } from 'node:http';
 import { readFile, readdir } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { extname, join, normalize } from 'node:path';
+import { fixtureName } from '../../scripts/fetch-fixtures.mjs';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
@@ -31,11 +32,11 @@ export async function mockNetwork(page, opts = {}) {
   const state = { tcgdexDown: false, ...opts };
   await page.route(url => !url.href.startsWith(base), async route => {
     const url = new URL(route.request().url());
-    if (url.hostname === 'api.frankfurter.app') return route.fulfill({ json: { rates: { GBP: 0.85 } } });
+    if (url.hostname.startsWith('api.frankfurter.')) return route.fulfill({ json: { rates: { GBP: 0.85 } } });
     if (url.hostname === 'assets.tcgdex.net') return route.fulfill({ body: PNG, contentType: 'image/png' });
     if (url.hostname === 'api.tcgdex.net') {
       if (state.tcgdexDown) return route.abort();
-      const name = 'tcgdex' + url.pathname.replace('/v2/en', '').replace(/\//g, '_') + (url.search ? '_' + new URLSearchParams(url.search).toString().replace(/[^a-z0-9]/gi, '_') : '') + '.json';
+      const name = fixtureName(url.href);
       const f = join(fixtures, name);
       if (existsSync(f)) return route.fulfill({ body: await readFile(f), contentType: 'application/json' });
       return route.fulfill({ status: 404, json: { error: 'no fixture ' + name } });
