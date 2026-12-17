@@ -1,11 +1,11 @@
 // Bottom sheet (phone) / centred dialog (laptop), plus a small toast.
 import { $ } from './dom.js';
 
-export function openSheet({ title, html, mount }) {
+export function openSheet({ title, html, mount, autofocus = true }) {
   const root = $('#sheet-root');
   const prev = document.activeElement;
   root.innerHTML = `<div class="backdrop" data-close></div>
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="${title.replace(/"/g, '&quot;')}">
+    <div class="sheet" tabindex="-1" role="dialog" aria-modal="true" aria-label="${title.replace(/"/g, '&quot;')}">
       <button class="close" data-close aria-label="Close">×</button>
       <div class="sheet-body">${html}</div></div>`;
   const panel = $('.sheet', root);
@@ -19,7 +19,8 @@ export function openSheet({ title, html, mount }) {
   root.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', close));
   const setBody = h => { $('.sheet-body', panel).innerHTML = h; };
   mount?.(panel, { close, setBody });
-  (panel.querySelector('input, .sheet-body button, .sheet-body a') || panel.querySelector('.close')).focus({ preventScroll: true });
+  const target = autofocus ? panel.querySelector('input, .sheet-body button, .sheet-body a') : null;
+  (target || panel).focus({ preventScroll: true });
   return close;
 }
 

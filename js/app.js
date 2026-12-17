@@ -4,11 +4,12 @@ import { renderHome } from './ui/home.js';
 import { renderNewBinder } from './ui/new-binder.js';
 import { renderBinder } from './ui/binder-view.js';
 import { $ } from './ui/dom.js';
+import { createCardClient } from './lib/cards.js';
 
 const el = $('#app');
 const demo = isDemo();
 const app = {
-  demo, store: null, user: null, pokedex: [], rate: FALLBACK_RATE, cleanup: null,
+  demo, store: null, cards: createCardClient(), user: null, pokedex: [], rate: FALLBACK_RATE, cleanup: null,
   href: route => '#' + (demo ? 'demo-' : '') + route,
   go: route => { location.hash = app.href(route); },
   route: () => location.hash.replace(/^#/, '').replace(/^demo-?/, '') || 'home',

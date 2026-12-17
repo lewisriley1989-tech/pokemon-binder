@@ -98,3 +98,30 @@ export function createCardClient(fetchFn = (...a) => fetch(...a), base = 'https:
     },
   };
 }
+
+// Runs fn over items, at most `limit` at a time.
+export async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length);
+  let next = 0;
+  const worker = async () => { while (next < items.length) { const k = next++; out[k] = await fn(items[k], k); } };
+  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
+  return out;
+}
+
+// Re-checks market values of cards still to buy. Returns { binder, changed }.
+export async function refreshPrices(client, binder) {
+  const todo = Object.entries(binder.pockets).filter(([, p]) => p?.status === 'need' && p.card?.id);
+  const pockets = { ...binder.pockets };
+  const changed = [];
+  await mapLimit(todo, 6, async ([i, p]) => {
+    let card;
+    try { card = await client.getCard(p.card.id); } catch { return; }
+    if (!card) return;
+    const v = card.versions.find(x => x.key === (p.card.versionKey ?? p.card.variant));
+    if (!v || (v.priceEur === p.card.marketEur && v.priceNote === p.card.priceNote)) return;
+    pockets[i] = { ...p, card: { ...p.card, marketEur: v.priceEur, priceNote: v.priceNote } };
+    changed.push(i);
+  });
+  changed.sort((a, b) => a - b);
+  return { binder: { ...binder, pockets }, changed };
+}

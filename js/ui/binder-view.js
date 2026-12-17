@@ -6,15 +6,17 @@ import { pocketList, addPocket } from '../lib/binder.js';
 import { pageCount, pagePockets, spreads, spreadOfPage } from '../lib/layout.js';
 import { summary, toGbp, formatGbp } from '../lib/pricing.js';
 import { searchNames } from '../lib/pokedex.js';
+import { refreshPrices } from '../lib/cards.js';
 
 const wideQuery = matchMedia('(min-width: 900px)');
 const lastPage = {};
-const smallImage = url => url.replace('/high.', '/low.');
+const smallImage = url => (url ? url.replace('/high.', '/low.') : '');
 
 export function renderBinder(el, app, id) {
   let binder = null;
   let wide = wideQuery.matches;
   let page = lastPage[id] ?? 1;
+  let refreshed = false;
 
   async function save({ binder: b, changed }) {
     if (!changed.length) return;
@@ -37,7 +39,7 @@ export function renderBinder(el, app, id) {
     const badge = p.status === 'got' ? '<span class="badge got">✓ Got</span>'
       : p.status === 'need' ? `<span class="badge need">${formatGbp(toGbp(p.card?.marketEur ?? null, app.rate))}</span>`
       : p.pokemonName ? '<span class="badge">Pick a card</span>' : '';
-    const inner = p.card
+    const inner = p.card?.imageUrl
       ? `<img src="${esc(smallImage(p.card.imageUrl))}" alt="" loading="lazy">`
       : p.pokemonName
         ? `<span class="sil"><span class="dex">#${String(p.dex ?? '').padStart(3, '0')}</span><span class="pname">${esc(p.pokemonName)}</span></span>`
@@ -200,6 +202,10 @@ export function renderBinder(el, app, id) {
     if (!b) { el.innerHTML = `<div class="empty"><p><strong>Binder not found</strong></p><a class="btn" href="${app.href('home')}">My binders</a></div>`; return; }
     binder = b;
     draw();
+    if (!refreshed) {
+      refreshed = true;
+      refreshPrices(app.cards, b).then(r => r.changed.length && save(r), () => {});
+    }
   });
   return () => { unwatch(); wideQuery.removeEventListener('change', onWide); removeEventListener('keydown', onKeys); };
 }

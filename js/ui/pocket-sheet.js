@@ -10,10 +10,10 @@ export const VARIANT_LABELS = { normal: 'Normal', reverse: 'Reverse holo', holo:
 export function cardDetails(card, rate) {
   const price = toGbp(card.marketEur, rate);
   return `<div class="card-detail">
-    <img src="${esc(card.imageUrl)}" alt="${esc(card.name)} card" class="card-big">
+    ${card.imageUrl ? `<img src="${esc(card.imageUrl)}" alt="${esc(card.name)} card" class="card-big">` : '<span class="card-big noimg">No picture</span>'}
     <div><p class="cd-name">${esc(card.name)}</p>
     <p>${esc(card.setName)} · ${esc(card.number)}</p>
-    <p>${esc(VARIANT_LABELS[card.variant] || card.variant)}</p>
+    <p>${esc(card.versionLabel || VARIANT_LABELS[card.variant] || card.variant)}</p>
     <p class="cd-price">${formatGbp(price)}${card.priceNote ? ` <small>(${esc(card.priceNote)})</small>` : ''}</p></div></div>`;
 }
 

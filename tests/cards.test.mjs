@@ -82,3 +82,27 @@ test('network failure becomes CARD_DB_UNREACHABLE and is not cached', async () =
   down = false;
   assert.ok((await c.listForPokemon(diglett)).length > 10);
 });
+
+import { refreshPrices } from '../js/lib/cards.js';
+
+test('refreshPrices updates only need cards whose price changed', async () => {
+  const c = createCardClient(fakeFetch());
+  const card = await c.getCard('sv03.5-050');
+  const stale = { ...toCardPick(card, 'reverse'), marketEur: 0.1 };
+  const same = toCardPick(card, 'normal');
+  const binder = { id: 'x', name: 'T', size: 3, pockets: {
+    0: { pokemonName: 'Diglett', dex: 50, card: stale, status: 'need', pricePaidGbp: null },
+    1: { pokemonName: 'Diglett', dex: 50, card: same, status: 'need', pricePaidGbp: null },
+    2: { pokemonName: 'Diglett', dex: 50, card: stale, status: 'got', pricePaidGbp: 1 },
+  } };
+  const r = await refreshPrices(c, binder);
+  assert.deepEqual(r.changed, ['0']);
+  assert.equal(r.binder.pockets[0].card.marketEur, 0.27);
+  assert.equal(binder.pockets[0].card.marketEur, 0.1, 'input not mutated');
+});
+
+test('refreshPrices gives up quietly when the card database is down', async () => {
+  const c = createCardClient(() => Promise.reject(new TypeError('offline')));
+  const binder = { size: 1, pockets: { 0: { pokemonName: 'D', card: { id: 'sv03.5-050', versionKey: 'reverse', marketEur: 0.1 }, status: 'need' } } };
+  assert.deepEqual((await refreshPrices(c, binder)).changed, []);
+});

@@ -45,7 +45,7 @@ export function summary(binder, rate) {
 
 export async function fetchRate(fetchFn = fetch) {
   try {
-    const res = await fetchFn('https://api.frankfurter.app/latest?from=EUR&to=GBP');
+    const res = await fetchFn('https://api.frankfurter.dev/v1/latest?from=EUR&to=GBP');
     if (!res.ok) return FALLBACK_RATE;
     const rate = (await res.json())?.rates?.GBP;
     return typeof rate === 'number' && rate > 0 ? rate : FALLBACK_RATE;
