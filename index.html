@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Binder Planner</title>
+<meta name="description" content="Plan and track your Pokémon card binders: pick the exact card for every pocket, see prices and track what you've spent.">
+<meta name="theme-color" content="#c8102e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top">
+  <a class="brand" id="brand" href="#home"><span class="ball" aria-hidden="true"></span>Binder Planner</a>
+  <span class="demo-tag" id="demo-tag" hidden>Demo: nothing is saved</span>
+  <button class="link" id="sign-out" hidden>Sign out</button>
+</header>
+<main id="app"><p class="loading">Opening your binders…</p></main>
+<div id="sheet-root"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
